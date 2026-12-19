@@ -69,6 +69,11 @@ final class LaundryBatch {
         for item in items where item.quantityReturned > item.quantityGiven {
             item.quantityReturned = item.quantityGiven
         }
+        // Nothing counted back yet (e.g. a tap undone) → still in the wash.
+        if totalReturned == 0 {
+            undoReturn()
+            return
+        }
         if returnDate == nil { returnDate = .now }
         status = items.allSatisfy { $0.quantityReturned == $0.quantityGiven } ? .returned : .discrepancy
     }
@@ -77,6 +82,13 @@ final class LaundryBatch {
         for item in items { item.quantityReturned = item.quantityGiven }
         returnDate = .now
         status = .returned
+    }
+
+    /// Puts the batch back in the wash: clears returned counts and the return date.
+    func undoReturn() {
+        for item in items { item.quantityReturned = 0 }
+        returnDate = nil
+        status = .inWash
     }
 
     // MARK: Defaults

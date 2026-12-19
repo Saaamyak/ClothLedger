@@ -160,6 +160,12 @@ enum DebugSupport {
         check("all match → back to returned", b.status == .returned)
         scarf.quantityReturned = 9; b.reconcile()
         check("returned clamps to given", scarf.quantityReturned == 1)
+        b.undoReturn()
+        check("undo all → back in wash", b.status == .inWash && b.returnDate == nil && b.totalReturned == 0)
+        shirt.quantityReturned = 1; b.reconcile()
+        shirt.quantityReturned = 0; b.reconcile()
+        check("tap then undo → in wash, not discrepancy", b.status == .inWash && b.returnDate == nil)
+        b.markAllReturned()
 
         // Edit after return: add towel, lower shirts below returned
         var e = BatchDraft(batch: b)

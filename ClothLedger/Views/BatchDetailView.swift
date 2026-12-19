@@ -180,15 +180,32 @@ private struct BatchDetailContent: View {
         !batch.items.isEmpty && batch.items.allSatisfy { $0.quantityReturned == $0.quantityGiven }
     }
 
+    private var isFullyReturned: Bool { allReturned && batch.status == .returned }
+
     private var markAllButton: some View {
-        Button(action: markAll) {
-            Label(allReturned ? "All Returned" : "Mark All Returned",
-                  systemImage: allReturned ? "checkmark.seal.fill" : "checkmark")
+        VStack(spacing: 6) {
+            Button(action: markAll) {
+                Label(allReturned ? "All Returned" : "Mark All Returned",
+                      systemImage: allReturned ? "checkmark.seal.fill" : "checkmark")
+            }
+            .buttonStyle(BrassButtonStyle(fill: allReturned ? Theme.sage : Theme.brass,
+                                          foreground: allReturned ? Theme.text : Theme.background))
+            .disabled(isFullyReturned)
+
+            if batch.status != .inWash {
+                Button(action: undoReturn) {
+                    Label("Undo — back to In Wash", systemImage: "arrow.uturn.backward")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.brass)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .transition(.opacity)
+            }
         }
-        .buttonStyle(BrassButtonStyle(fill: allReturned ? Theme.sage : Theme.brass,
-                                      foreground: allReturned ? Theme.text : Theme.background))
-        .disabled(allReturned && batch.status == .returned)
         .animation(.snappy(duration: 0.25), value: allReturned)
+        .animation(.snappy(duration: 0.25), value: batch.status)
     }
 
     // MARK: Reconciliation
@@ -312,6 +329,11 @@ private struct BatchDetailContent: View {
     private func markAll() {
         withAnimation(.snappy(duration: 0.25)) { batch.markAllReturned() }
         markAllTick += 1
+        persist()
+    }
+
+    private func undoReturn() {
+        withAnimation(.snappy(duration: 0.25)) { batch.undoReturn() }
         persist()
     }
 
